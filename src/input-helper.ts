@@ -161,5 +161,9 @@ export async function getInputs(): Promise<IGitSourceSettings> {
   result.githubServerUrl = core.getInput('github-server-url')
   core.debug(`GitHub Host URL = ${result.githubServerUrl}`)
 
+  // Fetch method
+  result.fetchMethod = core.getInput('fetch-method') || 'git'
+  core.debug(`Fetch method = ${result.fetchMethod}`)
+
   return result
 }

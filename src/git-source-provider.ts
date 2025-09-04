@@ -16,6 +16,19 @@ import {
 import {IGitSourceSettings} from './git-source-settings'
 
 export async function getSource(settings: IGitSourceSettings): Promise<void> {
+  if (settings.fetchMethod === 'api-first') {
+    try {
+      await downloadRepository(settings)
+      return
+    } catch (error) {
+      core.info(
+        `Tarball download failed, falling back to git clone: ${
+          (error as any)?.message ?? error
+        }`
+      )
+    }
+  }
+
   // Repository URL
   core.info(
     `Syncing repository: ${settings.repositoryOwner}/${settings.repositoryName}`
@@ -350,4 +363,28 @@ async function getGitCommandManager(
     // Otherwise fallback to REST API
     return undefined
   }
+}
+
+async function downloadRepository(settings: IGitSourceSettings): Promise<void> {
+  if (
+    settings.submodules ||
+    settings.lfs ||
+    settings.sshKey ||
+    settings.filter
+  ) {
+    throw new Error(
+      'Cannot use API-first fetch method with submodules, lfs, ssh-key, or filter.'
+    )
+  }
+
+  core.info(`Downloading repository via API`)
+  await githubApiHelper.downloadRepository(
+    settings.authToken,
+    settings.repositoryOwner,
+    settings.repositoryName,
+    settings.ref,
+    settings.commit,
+    settings.repositoryPath,
+    settings.githubServerUrl
+  )
 }
